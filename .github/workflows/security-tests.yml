@@ -85,7 +85,7 @@ jobs:
           source venv/bin/activate
           export AWS_DEFAULT_REGION=us-east-1
           mkdir -p reports/security/allure-results
-          pytest tests/unit/test_security.py -v \
+          pytest tests/unit/test_security.py tests/unit/test_security_headers.py tests/unit/test_security_exploit_prevention.py -v \
             --tb=short \
             --alluredir=reports/security/allure-results
 
@@ -149,16 +149,20 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Check for known vulnerabilities
+      - name: Check Python dependencies with pip-audit
         run: |
-          pip install safety
-          cd backend
-          safety check || true
+          pip install pip-audit
+          pip-audit -r backend/requirements-layer.txt
 
-      - name: Check frontend dependencies
+      - name: Check frontend npm dependencies
         working-directory: frontend
         run: |
-          npm audit --audit-level=moderate || true
+          npm audit --audit-level=moderate
+
+      - name: Check test suite npm dependencies
+        working-directory: tests
+        run: |
+          npm audit --audit-level=moderate
 
   # ---------------------------------------------------------------------------
   # Publish Allure Reports to GitHub Pages
